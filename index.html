@@ -14,6 +14,7 @@
                 --green-dark: #1e3a2e;
                 --green: #2f6b4f;
                 --terracotta: #d2691e;
+                --yellow: #f5e08a;
                 --ink: #2d2a24;
             }
             * {
@@ -59,7 +60,7 @@
             h1 {
                 font-size: clamp(2rem, 5vw, 2.75rem);
                 margin: 0;
-                letter-spacing: 0.01em;
+                letter-spacing: 0.04em;
             }
             .subtitle {
                 font-style: italic;
@@ -101,6 +102,17 @@
                 opacity: 0.7;
                 margin-top: 0.3em;
             }
+            .profile-link {
+                margin: 0.8rem 0 0;
+                font-size: 1rem;
+            }
+            .profile-link a {
+                color: var(--yellow);
+                text-decoration: none;
+            }
+            .profile-link a:hover {
+                text-decoration: underline;
+            }
         </style>
     </head>
     <body>
@@ -110,6 +122,11 @@
                 <div class="heading-text">
                     <h1>Maxime Souillat</h1>
                     <p class="subtitle">Présentations &amp; notes techniques</p>
+                    <p class="profile-link">
+                        <a href="https://github.com/beaucouplus"
+                            >github.com/beaucouplus</a
+                        >
+                    </p>
                 </div>
             </div>
             <ul class="links">
