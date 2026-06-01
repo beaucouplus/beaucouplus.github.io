@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Maxime Souillat</title>
+        <link
+            rel="preconnect"
+            href="https://fonts.googleapis.com"
+        />
+        <style>
+            :root {
+                --cream: #f0ece1;
+                --green-dark: #1e3a2e;
+                --green: #2f6b4f;
+                --terracotta: #d2691e;
+                --ink: #2d2a24;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: Georgia, "Times New Roman", serif;
+                background: var(--green-dark);
+                color: var(--cream);
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 2rem;
+            }
+            .card {
+                max-width: 640px;
+                width: 100%;
+                text-align: center;
+            }
+            .heading {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 2.5rem;
+                margin: 0 0 4rem;
+            }
+            .heading img {
+                flex: none;
+                width: 150px;
+                height: 150px;
+                object-fit: cover;
+                border-radius: 50%;
+            }
+            .heading-text {
+                text-align: left;
+            }
+            h1 {
+                font-size: clamp(2rem, 5vw, 2.75rem);
+                margin: 0;
+                letter-spacing: 0.01em;
+            }
+            .subtitle {
+                font-style: italic;
+                opacity: 0.85;
+                font-size: 1.4rem;
+                margin: 0.6rem 0 0;
+            }
+            .links {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+                align-items: center;
+            }
+            .links a {
+                display: block;
+                width: 100%;
+                max-width: 460px;
+                padding: 1rem 1.5rem;
+                border: 2px solid var(--green);
+                border-radius: 10px;
+                background: rgba(47, 107, 79, 0.15);
+                color: var(--cream);
+                text-decoration: none;
+                font-size: 1.15rem;
+                transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+            }
+            .links a:hover {
+                background: rgba(210, 105, 30, 0.2);
+                border-color: var(--terracotta);
+                transform: translateY(-2px);
+            }
+            .links a .meta {
+                display: block;
+                font-size: 0.85rem;
+                font-style: italic;
+                opacity: 0.7;
+                margin-top: 0.3em;
+            }
+        </style>
+    </head>
+    <body>
+        <main class="card">
+            <div class="heading">
+                <img src="images/maxime.jpg" alt="Maxime Souillat" />
+                <div class="heading-text">
+                    <h1>Maxime Souillat</h1>
+                    <p class="subtitle">Présentations &amp; notes techniques</p>
+                </div>
+            </div>
+            <ul class="links">
+                <li>
+                    <a href="vertical_slice_architecture/vertical-slice-architecture.html">
+                        Vertical Slice Architecture avec Rails
+                    </a>
+                </li>
+            </ul>
+        </main>
+    </body>
+</html>

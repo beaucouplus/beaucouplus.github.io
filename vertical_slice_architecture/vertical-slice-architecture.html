@@ -1,0 +1,2324 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Vertical Slice Architecture avec Rails</title>
+
+        <!-- reveal.js (single-file + CDN) -->
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/serif.css"
+            id="theme"
+        />
+        <!-- code highlighting theme -->
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css"
+        />
+
+        <style>
+            .reveal h1 {
+                font-size: 2.4em;
+            }
+            .reveal h1 + h3 {
+                font-size: 1em;
+                font-style: italic;
+                margin-top: 1.5em;
+            }
+            .reveal h3 {
+                font-size: 1.15em;
+                margin-bottom: 0.5em;
+            }
+            .reveal img {
+                margin: 0;
+            }
+            .reveal h3 + .two-col,
+            .reveal h3 + .three-col {
+                margin-top: 1.5em;
+            }
+            .reveal section.divider h2 {
+                font-size: 2.2em;
+            }
+            .reveal section.title-slide h1,
+            .reveal section.title-slide h3 {
+                color: #f0ece1;
+            }
+            .reveal section.title-slide h3 {
+                font-size: 1em;
+                font-style: italic;
+                margin-top: 0.8em;
+            }
+            .reveal section.divider {
+                opacity: 0.95;
+                color: #f0ece1;
+            }
+            .reveal .two-col {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1.5em;
+                align-items: center;
+                text-align: left;
+            }
+            .reveal .three-col {
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                grid-auto-rows: auto;
+                column-gap: 1.2em;
+                row-gap: 0.6em;
+                align-items: stretch;
+                text-align: left;
+            }
+            .reveal .three-col .card {
+                border: 2px solid #888;
+                border-radius: 8px;
+                padding: 0.8em 1em;
+                font-size: 0.7em;
+            }
+            .reveal .three-col .card h4 {
+                margin: 0 0 0.4em;
+                font-size: 1em;
+            }
+            .reveal .three-col .card p {
+                margin: 0;
+            }
+            .reveal .three-col .card.tradeoff {
+                border-style: dashed;
+                opacity: 0.8;
+                font-style: italic;
+            }
+            .reveal h3.pour {
+                color: #2f6b4f;
+            }
+            .reveal h3.contre {
+                color: #b3422f;
+            }
+            .reveal .three-col.two-up {
+                grid-template-columns: 1fr 1fr;
+            }
+            .reveal .tradeoff-cards {
+                margin-top: 1.2em;
+            }
+            .reveal .tradeoff-cards .card {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                font-size: 0.6em;
+            }
+            .reveal ul {
+                font-size: 0.8em;
+                list-style: none;
+                margin-left: 0;
+            }
+            .reveal li + li {
+                margin-top: 0.9em;
+            }
+            .reveal .folder-pair {
+                display: flex;
+                flex-direction: column;
+                gap: 0.6em;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.55em;
+                text-align: left;
+            }
+            .reveal .folder-row {
+                display: flex;
+                gap: 0.8em;
+            }
+            .reveal .folder-row pre {
+                flex: 1;
+                margin: 0;
+                padding: 0.8em 1em;
+                border: 2.5px solid;
+                border-radius: 6px;
+                box-shadow: none;
+                line-height: 1.5;
+                white-space: pre;
+            }
+            .reveal .folder-row pre.green {
+                border-color: #2f6b4f;
+                background: rgba(47, 107, 79, 0.08);
+                color: #2f6b4f;
+            }
+            .reveal .folder-row pre.orange {
+                border-color: #d2691e;
+                background: rgba(210, 105, 30, 0.08);
+                color: #d2691e;
+            }
+            .reveal .folder-pair .db {
+                padding: 0.7em 1em;
+                border: 2.5px dashed #888;
+                border-radius: 6px;
+                color: #888;
+                text-align: center;
+            }
+            .reveal .code-stack {
+                display: flex;
+                flex-direction: column;
+                gap: 0.6em;
+            }
+            .reveal .code-stack pre {
+                width: 100%;
+                margin: 0;
+                font-size: 0.4em;
+                box-shadow: none;
+            }
+            .reveal #feature-code .code-stack pre,
+            .reveal #feature-code-create .code-stack pre {
+                font-size: 0.3em;
+            }
+            .reveal #engine-config .code-stack pre {
+                font-size: 0.32em;
+            }
+            .reveal #task-export-share pre,
+            .reveal #project-detail-share pre {
+                font-size: 0.3em;
+                box-shadow: none;
+            }
+            .reveal #task-export-share ul {
+                font-size: 0.55em;
+                margin-top: 0.6em;
+            }
+            .reveal .dim {
+                opacity: 0.35;
+            }
+            .reveal .hljs-ln-numbers {
+                display: none;
+            }
+            .reveal .code-stack pre code,
+            .reveal .code-stack pre code * {
+                font-weight: normal;
+            }
+            .reveal .code-stack pre code {
+                padding: 1em 1.2em;
+            }
+            .reveal pre code {
+                border-radius: 8px;
+            }
+            .reveal .code-row {
+                display: flex;
+                gap: 0.6em;
+            }
+            .reveal .code-row pre {
+                flex: 1;
+                width: auto;
+            }
+            .reveal pre.diffstat {
+                font-size: 0.4em;
+            }
+            .reveal pre.diffstat .add {
+                color: #2f9e44;
+            }
+            .reveal pre.diffstat .del {
+                color: #b43c3c;
+            }
+            .reveal pre.diffstat .sep {
+                color: #aaa;
+            }
+            .reveal pre.tree {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.55em;
+                text-align: left;
+                margin: 0;
+                padding: 0.8em 1em;
+                border: 2px solid #888;
+                border-radius: 6px;
+                box-shadow: none;
+                line-height: 1.5;
+                white-space: pre;
+                color: #444;
+            }
+            .reveal pre.tree .mvc {
+                color: #d2691e;
+            }
+            .reveal .fragment.highlight-vsorange {
+                opacity: 1;
+                visibility: inherit;
+            }
+            .reveal .fragment.highlight-vsorange.visible {
+                color: #d2691e;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <!-- =============== TITLE =============== -->
+                <section
+                    class="title-slide"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <div
+                        style="
+                            display: flex;
+                            align-items: center;
+                            gap: 0.8em;
+                            text-align: left;
+                        "
+                    >
+                        <img
+                            src="images/phone-call.jpg"
+                            alt=""
+                            style="
+                                flex: none;
+                                width: 38vh;
+                                height: 38vh;
+                                object-fit: cover;
+                                border-radius: 50%;
+                            "
+                        />
+                        <h1 style="margin: 0">Ca va couper chéri.e ?</h1>
+                    </div>
+                    <h3 style="text-align: left; margin: 0.8em 3em 0">
+                        Peut-on mettre en place la Vertical Slice<br />
+                        Architecture avec Rails ?
+                    </h3>
+                    <aside class="notes">
+                        Arc : storytelling → de quoi il s'agit → l'expérience →
+                        démo sur Rails → compromis → quand l'adopter. Exemple
+                        fil rouge : le repo `vertical_slices_todolist`. Vrais
+                        extraits de code, pas de live switching.
+                    </aside>
+                </section>
+
+                <!-- =============== DISCOVERING VSA =============== -->
+                <section data-placeholder>
+                    <h3>Talk de Chris Sainty</h3>
+                    <img
+                        src="images/chris-sainty.png"
+                        alt="Chris Sainty — Designing for change with Vertical Slice Architecture (NDC Oslo)"
+                        style="
+                            width: 75%;
+                            height: auto;
+                            max-height: none;
+                            border-radius: 8px;
+                        "
+                    />
+                    <p>
+                        <small
+                            ><a
+                                href="https://www.youtube.com/watch?v=1PAGtLwOH4Y"
+                                >youtube.com/watch?v=1PAGtLwOH4Y</a
+                            ></small
+                        >
+                    </p>
+                </section>
+                <section data-placeholder>
+                    <h3>C'est quoi la Vertical Slice Architecture ?</h3>
+                </section>
+                <section data-placeholder>
+                    <h3>D'habitude on fait ça</h3>
+                    <pre class="tree diffstat">
+app/controllers/tasks_controller.rb       <span class="sep">|</span> <span class="add">+10</span>  <span class="del">-4</span>
+app/models/task.rb                        <span class="sep">|</span> <span class="add">+14</span>  <span class="del">-6</span>
+app/models/concerns/filterable.rb         <span class="sep">|</span> <span class="add">+41</span>
+app/views/tasks/index.html.erb            <span class="sep">|</span> <span class="add">+12</span>  <span class="del">-5</span>
+app/serializers/task_serializer.rb        <span class="sep">|</span>  <span class="add">+8</span>  <span class="del">-4</span>
+app/services/task_export_service.rb       <span class="sep">|</span> <span class="add">+56</span>
+app/helpers/tasks_helper.rb               <span class="sep">|</span>  <span class="add">+4</span>  <span class="del">-2</span>
+app/policies/task_policy.rb               <span class="sep">|</span>  <span class="add">+6</span>  <span class="del">-3</span>
+test/controllers/tasks_controller_test.rb <span class="sep">|</span> <span class="add">+16</span>  <span class="del">-9</span>
+test/models/task_test.rb                  <span class="sep">|</span>  <span class="add">+9</span>  <span class="del">-6</span></pre>
+                    <p
+                        class="fragment"
+                        style="
+                            margin-top: 1em;
+                            font-style: italic;
+                            font-size: 0.5em;
+                        "
+                    >
+                        <strong>10 files changed</strong>,
+                        <span style="color: #2f9e44">176 insertions(+)</span>,
+                        <span style="color: #b43c3c">39 deletions(-)</span>
+                    </p>
+                </section>
+                <section data-placeholder>
+                    <h3>Plus ça grossit, plus c'est dur à changer</h3>
+                    <svg
+                        viewBox="0 0 872 400"
+                        xmlns="http://www.w3.org/2000/svg"
+                        style="width: 100%; height: auto; max-height: 62vh"
+                        font-family="inherit"
+                    >
+                        <defs>
+                            <marker
+                                id="depA"
+                                viewBox="0 0 10 10"
+                                refX="9"
+                                refY="5"
+                                markerWidth="7"
+                                markerHeight="7"
+                                orient="auto-start-reverse"
+                            >
+                                <path d="M0,0 L10,5 L0,10 z" fill="#b06a2c" />
+                            </marker>
+                        </defs>
+
+                        <!-- STEP 1 : couches MVC partagées + 1re feature -->
+                        <g class="fragment" data-fragment-index="1">
+                            <rect
+                                x="430"
+                                y="30"
+                                width="196"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="123"
+                                width="196"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="216"
+                                width="196"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <line
+                                x1="190"
+                                y1="63"
+                                x2="430"
+                                y2="45"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="63"
+                                x2="430"
+                                y2="138"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="63"
+                                x2="430"
+                                y2="231"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <rect
+                                x="30"
+                                y="40"
+                                width="160"
+                                height="46"
+                                rx="8"
+                                fill="#f3eee5"
+                                stroke="#888"
+                                stroke-width="2"
+                            />
+                            <text
+                                x="110"
+                                y="63"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#555"
+                                font-size="15"
+                            >
+                                create_order
+                            </text>
+                        </g>
+
+                        <!-- STEP 2 -->
+                        <g class="fragment" data-fragment-index="2">
+                            <rect
+                                x="430"
+                                y="30"
+                                width="268"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="123"
+                                width="268"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="216"
+                                width="268"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <line
+                                x1="190"
+                                y1="143"
+                                x2="430"
+                                y2="63"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="143"
+                                x2="430"
+                                y2="156"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="143"
+                                x2="430"
+                                y2="249"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <rect
+                                x="30"
+                                y="120"
+                                width="160"
+                                height="46"
+                                rx="8"
+                                fill="#f3eee5"
+                                stroke="#888"
+                                stroke-width="2"
+                            />
+                            <text
+                                x="110"
+                                y="143"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#555"
+                                font-size="15"
+                            >
+                                list_orders
+                            </text>
+                        </g>
+
+                        <!-- STEP 3 -->
+                        <g class="fragment" data-fragment-index="3">
+                            <rect
+                                x="430"
+                                y="30"
+                                width="340"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="123"
+                                width="340"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="216"
+                                width="340"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <line
+                                x1="190"
+                                y1="223"
+                                x2="430"
+                                y2="82"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="223"
+                                x2="430"
+                                y2="175"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="223"
+                                x2="430"
+                                y2="268"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <rect
+                                x="30"
+                                y="200"
+                                width="160"
+                                height="46"
+                                rx="8"
+                                fill="#f3eee5"
+                                stroke="#888"
+                                stroke-width="2"
+                            />
+                            <text
+                                x="110"
+                                y="223"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#555"
+                                font-size="15"
+                            >
+                                refund_order
+                            </text>
+                        </g>
+
+                        <!-- STEP 4 -->
+                        <g class="fragment" data-fragment-index="4">
+                            <rect
+                                x="430"
+                                y="30"
+                                width="412"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="123"
+                                width="412"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <rect
+                                x="430"
+                                y="216"
+                                width="412"
+                                height="78"
+                                rx="8"
+                                fill="#e3efe6"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <line
+                                x1="190"
+                                y1="303"
+                                x2="430"
+                                y2="100"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="303"
+                                x2="430"
+                                y2="193"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <line
+                                x1="190"
+                                y1="303"
+                                x2="430"
+                                y2="286"
+                                stroke="#b06a2c"
+                                stroke-width="1.8"
+                                opacity="0.55"
+                                marker-end="url(#depA)"
+                            />
+                            <rect
+                                x="30"
+                                y="280"
+                                width="160"
+                                height="46"
+                                rx="8"
+                                fill="#f3eee5"
+                                stroke="#888"
+                                stroke-width="2"
+                            />
+                            <text
+                                x="110"
+                                y="303"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#555"
+                                font-size="15"
+                            >
+                                export_orders
+                            </text>
+                        </g>
+
+                        <!-- OVERLAY (au-dessus des couches) -->
+
+                        <!-- Model : 2 classes, chacune grossit (méthodes non listées) -->
+                        <g class="fragment" data-fragment-index="1">
+                            <rect
+                                x="545"
+                                y="40"
+                                width="70"
+                                height="28"
+                                rx="5"
+                                fill="#cfe3d6"
+                                stroke="#2f6b4f"
+                                stroke-width="1.5"
+                            />
+                        </g>
+                        <g class="fragment" data-fragment-index="2">
+                            <rect
+                                x="545"
+                                y="40"
+                                width="120"
+                                height="28"
+                                rx="5"
+                                fill="#cfe3d6"
+                                stroke="#2f6b4f"
+                                stroke-width="1.5"
+                            />
+                            <rect
+                                x="545"
+                                y="72"
+                                width="70"
+                                height="28"
+                                rx="5"
+                                fill="#cfe3d6"
+                                stroke="#2f6b4f"
+                                stroke-width="1.5"
+                            />
+                        </g>
+                        <g class="fragment" data-fragment-index="3">
+                            <rect
+                                x="545"
+                                y="40"
+                                width="170"
+                                height="28"
+                                rx="5"
+                                fill="#cfe3d6"
+                                stroke="#2f6b4f"
+                                stroke-width="1.5"
+                            />
+                            <rect
+                                x="545"
+                                y="72"
+                                width="120"
+                                height="28"
+                                rx="5"
+                                fill="#cfe3d6"
+                                stroke="#2f6b4f"
+                                stroke-width="1.5"
+                            />
+                        </g>
+                        <g class="fragment" data-fragment-index="4">
+                            <rect
+                                x="545"
+                                y="40"
+                                width="220"
+                                height="28"
+                                rx="5"
+                                fill="#cfe3d6"
+                                stroke="#2f6b4f"
+                                stroke-width="1.5"
+                            />
+                            <rect
+                                x="545"
+                                y="72"
+                                width="170"
+                                height="28"
+                                rx="5"
+                                fill="#cfe3d6"
+                                stroke="#2f6b4f"
+                                stroke-width="1.5"
+                            />
+                        </g>
+
+                        <!-- Views / Controller : méthodes ajoutées par feature -->
+                        <g
+                            dominant-baseline="middle"
+                            text-anchor="middle"
+                            font-size="12"
+                            fill="#2f6b4f"
+                        >
+                            <g class="fragment" data-fragment-index="1">
+                                <rect
+                                    x="550"
+                                    y="147"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="582" y="162">new</text>
+                                <rect
+                                    x="550"
+                                    y="240"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="582" y="255">#create</text>
+                            </g>
+                            <g class="fragment" data-fragment-index="2">
+                                <rect
+                                    x="622"
+                                    y="147"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="654" y="162">index</text>
+                                <rect
+                                    x="622"
+                                    y="240"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="654" y="255">#index</text>
+                            </g>
+                            <g class="fragment" data-fragment-index="3">
+                                <rect
+                                    x="694"
+                                    y="147"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="726" y="162">refund</text>
+                                <rect
+                                    x="694"
+                                    y="240"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="726" y="255">#refund</text>
+                            </g>
+                            <g class="fragment" data-fragment-index="4">
+                                <rect
+                                    x="766"
+                                    y="147"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="798" y="162">export</text>
+                                <rect
+                                    x="766"
+                                    y="240"
+                                    width="64"
+                                    height="30"
+                                    rx="5"
+                                    fill="#fff"
+                                    stroke="#2f6b4f"
+                                    stroke-width="1.5"
+                                />
+                                <text x="798" y="255">#export</text>
+                            </g>
+                        </g>
+
+                        <!-- labels des couches + noms de classes (tout au-dessus) -->
+                        <g dominant-baseline="middle">
+                            <g
+                                class="fragment"
+                                data-fragment-index="1"
+                                text-anchor="start"
+                                font-weight="bold"
+                                fill="#2f6b4f"
+                                font-size="16"
+                            >
+                                <text x="445" y="69">Model</text>
+                                <text x="445" y="162">Views</text>
+                                <text x="445" y="255">Controller</text>
+                            </g>
+                            <text
+                                class="fragment"
+                                data-fragment-index="1"
+                                x="553"
+                                y="54"
+                                text-anchor="start"
+                                font-weight="bold"
+                                fill="#2f6b4f"
+                                font-size="11"
+                            >
+                                Order
+                            </text>
+                            <text
+                                class="fragment"
+                                data-fragment-index="2"
+                                x="553"
+                                y="86"
+                                text-anchor="start"
+                                font-weight="bold"
+                                fill="#2f6b4f"
+                                font-size="11"
+                            >
+                                LineItem
+                            </text>
+                        </g>
+                    </svg>
+                    <p
+                        class="fragment"
+                        data-fragment-index="5"
+                        style="
+                            margin-top: 0.6em;
+                            font-style: italic;
+                            font-size: 0.6em;
+                        "
+                    >
+                        God objects, couplage… chaque changement coûte
+                        <em>de plus en plus cher</em>
+                    </p>
+                </section>
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h3>Et si on optimisait pour le changement ?</h3>
+                    <p
+                        class="fragment"
+                        style="
+                            margin-top: 1.2em;
+                            font-style: italic;
+                            font-size: 0.7em;
+                            color: #f5e08a;
+                        "
+                    >
+                        C'est le pari de la
+                        <em>Vertical Slice Architecture</em>
+                    </p>
+                </section>
+                <section data-placeholder>
+                    <h3>Comment ?</h3>
+                    <div class="two-col">
+                        <svg
+                            viewBox="0 0 460 340"
+                            xmlns="http://www.w3.org/2000/svg"
+                            style="width: 100%; height: auto"
+                        >
+                            <g font-family="inherit" font-size="20">
+                                <rect
+                                    x="10"
+                                    y="40"
+                                    width="440"
+                                    height="80"
+                                    rx="8"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="2"
+                                />
+                                <text
+                                    x="230"
+                                    y="80"
+                                    text-anchor="middle"
+                                    dominant-baseline="middle"
+                                >
+                                    model
+                                </text>
+                                <rect
+                                    x="10"
+                                    y="130"
+                                    width="440"
+                                    height="80"
+                                    rx="8"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="2"
+                                />
+                                <text
+                                    x="230"
+                                    y="170"
+                                    text-anchor="middle"
+                                    dominant-baseline="middle"
+                                >
+                                    view
+                                </text>
+                                <rect
+                                    x="10"
+                                    y="220"
+                                    width="440"
+                                    height="80"
+                                    rx="8"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="2"
+                                />
+                                <text
+                                    x="230"
+                                    y="260"
+                                    text-anchor="middle"
+                                    dominant-baseline="middle"
+                                >
+                                    controller
+                                </text>
+                            </g>
+                            <g
+                                font-family="inherit"
+                                font-size="18"
+                                font-style="italic"
+                            >
+                                <rect
+                                    x="60"
+                                    y="30"
+                                    width="120"
+                                    height="280"
+                                    rx="8"
+                                    fill="rgba(47, 107, 79, 0.15)"
+                                    stroke="#2f6b4f"
+                                    stroke-width="2.5"
+                                />
+                                <text
+                                    x="120"
+                                    y="22"
+                                    text-anchor="middle"
+                                    fill="#2f6b4f"
+                                >
+                                    create_task
+                                </text>
+                                <rect
+                                    x="280"
+                                    y="30"
+                                    width="120"
+                                    height="280"
+                                    rx="8"
+                                    fill="rgba(210, 105, 30, 0.15)"
+                                    stroke="#d2691e"
+                                    stroke-width="2.5"
+                                />
+                                <text
+                                    x="340"
+                                    y="22"
+                                    text-anchor="middle"
+                                    fill="#d2691e"
+                                >
+                                    list_tasks
+                                </text>
+                            </g>
+                        </svg>
+                        <ul>
+                            <li class="fragment">
+                                On découpe le code par feature
+                            </li>
+                            <li class="fragment">
+                                De la vue à la base de données dans une seule
+                                slice
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Low coupling / high cohesion</h3>
+                    <div class="two-col">
+                        <div class="folder-pair">
+                            <div class="folder-row">
+                                <pre class="green">
+features/create_task/
+├── controller
+├── model
+├── view
+├── routes
+└── test</pre
+                                >
+                                <pre class="orange">
+features/list_tasks/
+├── controller
+├── model
+├── view
+├── routes
+└── test</pre
+                                >
+                            </div>
+                            <div class="db">database</div>
+                        </div>
+                        <ul>
+                            <li class="fragment">
+                                Faible couplage entre les slices
+                            </li>
+                            <li class="fragment">
+                                Fort couplage <em>à l'intérieur</em> d'une slice
+                            </li>
+                            <li class="fragment">Forte cohésion</li>
+                        </ul>
+                    </div>
+                    <p
+                        class="fragment"
+                        style="
+                            margin-top: 2em;
+                            font-style: italic;
+                            font-size: 0.7em;
+                            opacity: 0.85;
+                        "
+                    >
+                        « Ce qui change ensemble reste ensemble »
+                    </p>
+                </section>
+                <section data-placeholder>
+                    <h3>Chaque feature dans sa propre slice</h3>
+                    <svg
+                        viewBox="0 0 560 380"
+                        xmlns="http://www.w3.org/2000/svg"
+                        style="width: 70%; height: auto"
+                        font-family="inherit"
+                    >
+                        <g class="fragment" data-fragment-index="1">
+                            <rect
+                                x="19"
+                                y="20"
+                                width="120"
+                                height="336"
+                                rx="10"
+                                fill="rgba(47, 107, 79, 0.1)"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <text
+                                x="79"
+                                y="44"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#2f6b4f"
+                                font-weight="bold"
+                                font-size="13"
+                            >
+                                create_order
+                            </text>
+                            <g
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                font-size="13"
+                                fill="#333"
+                            >
+                                <rect
+                                    x="29"
+                                    y="62"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="79" y="105">model</text>
+                                <rect
+                                    x="29"
+                                    y="156"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="79" y="199">view</text>
+                                <rect
+                                    x="29"
+                                    y="250"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="79" y="293">controller</text>
+                            </g>
+                        </g>
+                        <g class="fragment" data-fragment-index="2">
+                            <rect
+                                x="153"
+                                y="20"
+                                width="120"
+                                height="336"
+                                rx="10"
+                                fill="rgba(47, 107, 79, 0.1)"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <text
+                                x="213"
+                                y="44"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#2f6b4f"
+                                font-weight="bold"
+                                font-size="13"
+                            >
+                                list_orders
+                            </text>
+                            <g
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                font-size="13"
+                                fill="#333"
+                            >
+                                <rect
+                                    x="163"
+                                    y="62"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="213" y="105">model</text>
+                                <rect
+                                    x="163"
+                                    y="156"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="213" y="199">view</text>
+                                <rect
+                                    x="163"
+                                    y="250"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="213" y="293">controller</text>
+                            </g>
+                        </g>
+                        <g class="fragment" data-fragment-index="3">
+                            <rect
+                                x="287"
+                                y="20"
+                                width="120"
+                                height="336"
+                                rx="10"
+                                fill="rgba(47, 107, 79, 0.1)"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <text
+                                x="347"
+                                y="44"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#2f6b4f"
+                                font-weight="bold"
+                                font-size="13"
+                            >
+                                refund_order
+                            </text>
+                            <g
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                font-size="13"
+                                fill="#333"
+                            >
+                                <rect
+                                    x="297"
+                                    y="62"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="347" y="105">model</text>
+                                <rect
+                                    x="297"
+                                    y="156"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="347" y="199">view</text>
+                                <rect
+                                    x="297"
+                                    y="250"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="347" y="293">controller</text>
+                            </g>
+                        </g>
+                        <g class="fragment" data-fragment-index="4">
+                            <rect
+                                x="421"
+                                y="20"
+                                width="120"
+                                height="336"
+                                rx="10"
+                                fill="rgba(47, 107, 79, 0.1)"
+                                stroke="#2f6b4f"
+                                stroke-width="2.5"
+                            />
+                            <text
+                                x="481"
+                                y="44"
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                fill="#2f6b4f"
+                                font-weight="bold"
+                                font-size="13"
+                            >
+                                export_orders
+                            </text>
+                            <g
+                                text-anchor="middle"
+                                dominant-baseline="middle"
+                                font-size="13"
+                                fill="#333"
+                            >
+                                <rect
+                                    x="431"
+                                    y="62"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="481" y="105">model</text>
+                                <rect
+                                    x="431"
+                                    y="156"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="481" y="199">view</text>
+                                <rect
+                                    x="431"
+                                    y="250"
+                                    width="100"
+                                    height="86"
+                                    rx="6"
+                                    fill="#f3eee5"
+                                    stroke="#333"
+                                    stroke-width="1.5"
+                                />
+                                <text x="481" y="293">controller</text>
+                            </g>
+                        </g>
+                    </svg>
+                    <p
+                        class="fragment"
+                        data-fragment-index="5"
+                        style="
+                            margin-top: 0.6em;
+                            font-style: italic;
+                            font-size: 0.6em;
+                        "
+                    >
+                        Un changement reste dans <em>sa slice</em>
+                    </p>
+                </section>
+
+                <!-- =============== LET'S TRY IT IN RAILS =============== -->
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h2>Essayons avec Rails</h2>
+                </section>
+                <section data-placeholder>
+                    <h3>Créons une todolist</h3>
+                    <img
+                        src="images/produit-final.png"
+                        alt="Capture d'écran de l'app todolist"
+                        style="
+                            max-height: 62vh;
+                            max-width: 80%;
+                            width: auto;
+                            height: auto;
+                            border-radius: 8px;
+                        "
+                    />
+                </section>
+                <section data-placeholder>
+                    <h3>Chaque zone est une feature</h3>
+                    <img
+                        src="images/produit-final-annote.png"
+                        alt="Capture d'écran de la todolist avec chaque zone (création, liste, export, projets) entourée"
+                        style="
+                            max-height: 62vh;
+                            max-width: 80%;
+                            width: auto;
+                            height: auto;
+                            border-radius: 8px;
+                        "
+                    />
+                </section>
+                <section data-placeholder>
+                    <h3>Deux ingrédients</h3>
+                    <div class="three-col two-up" style="margin-top: 1.5em">
+                        <div
+                            class="card fragment"
+                            style="text-align: center; padding: 1.6em 1em"
+                        >
+                            <h4 style="margin: 0 0 0.5em; color: #d2691e">
+                                Les engines
+                            </h4>
+                            <p style="opacity: 0.8; font-size: 0.85em">
+                                Un mini-Rails autonome<br />par feature
+                            </p>
+                        </div>
+                        <div
+                            class="card fragment"
+                            style="text-align: center; padding: 1.6em 1em"
+                        >
+                            <h4 style="margin: 0 0 0.5em; color: #d2691e">
+                                Les modèles spécialisés
+                            </h4>
+                            <p style="opacity: 0.8; font-size: 0.85em">
+                                Plusieurs modèles,<br />une seule table
+                            </p>
+                        </div>
+                    </div>
+                </section>
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h3
+                        style="
+                            margin-bottom: 0.3em;
+                            font-style: italic;
+                            opacity: 0.85;
+                        "
+                    >
+                        Un exemple
+                    </h3>
+                    <h2>Lister les tâches</h2>
+                </section>
+                <section data-placeholder>
+                    <img
+                        src="images/list-feature.png"
+                        alt="Capture d'écran de la liste des tâches"
+                        style="
+                            max-height: 62vh;
+                            max-width: 80%;
+                            width: auto;
+                            height: auto;
+                            border-radius: 8px;
+                        "
+                    />
+                </section>
+                <section data-placeholder id="engine-config">
+                    <h3>Créons un engine</h3>
+                    <div class="two-col">
+                        <pre class="tree">
+.
+├── <span class="dim">app/</span>
+├── config/
+│   └── <span class="fragment highlight-vsorange" data-fragment-index="1">application.rb</span>
+├── <span class="dim">db/</span>
+│   <span class="dim">└── migrate/</span>
+└── features/
+    └── task_list/
+        └── lib/
+            ├── <span class="fragment highlight-vsorange" data-fragment-index="2">task_list.rb</span>
+            └── task_list/
+                └── <span class="fragment highlight-vsorange" data-fragment-index="3">engine.rb</span></pre>
+                        <div class="code-stack">
+                            <pre
+                                class="fragment"
+                                data-fragment-index="1"
+                            ><code class="language-ruby" data-trim>
+# config/application.rb
+class Application < Rails::Application
+  Dir[Rails.root.join(
+    "features", "**", "lib", "*", "engine.rb"
+  )].each do |f|
+    require f
+  end
+end
+                            </code></pre>
+                            <pre
+                                class="fragment"
+                                data-fragment-index="2"
+                            ><code class="language-ruby" data-trim>
+# features/task_list/lib/task_list.rb
+module TaskList
+end
+
+require "task_list/engine"
+                            </code></pre>
+                            <pre
+                                class="fragment"
+                                data-fragment-index="3"
+                            ><code class="language-ruby" data-trim>
+# features/task_list/lib/task_list/engine.rb
+module TaskList
+  class Engine < ::Rails::Engine
+    isolate_namespace TaskList
+  end
+end
+                            </code></pre>
+                        </div>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Une mini app</h3>
+                    <pre class="tree">
+features/task_list/
+├── app/
+│   ├── <span class="mvc">controllers</span>/task_list/tasks_controller.rb
+│   ├── <span class="mvc">models</span>/task_list/
+│   │   ├── project.rb
+│   │   └── task.rb
+│   └── <span class="mvc">views</span>/task_list/tasks/index.rb
+├── config/<span class="mvc">routes</span>.rb
+├── lib/task_list/
+│   └── engine.rb
+└── <span class="mvc">test</span>/
+    ├── integration/task_list_test.rb
+    └── models/task_test.rb</pre
+                    >
+                </section>
+                <section data-placeholder>
+                    <h3>Rendre l'engine visible des routes</h3>
+                    <div
+                        class="code-stack"
+                        style="max-width: 72%; margin: 1.5em auto 0"
+                    >
+                        <pre><code class="language-ruby" data-trim>
+# config/routes.rb
+Rails.application.routes.draw do
+  mount TaskList::Engine => "/"
+end
+                        </code></pre>
+                        <pre><code class="language-ruby" data-trim>
+# features/task_list/config/routes.rb
+TaskList::Engine.routes.draw do
+  root "tasks#index"
+end
+                        </code></pre>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Créer des modèles spécialisés</h3>
+                    <div
+                        class="code-stack"
+                        style="max-width: 76%; margin: 1.5em auto 0"
+                    >
+                        <pre><code class="language-ruby" data-trim>
+module TaskList
+  class Project < ApplicationRecord
+    self.table_name = 'projects'
+  end
+end
+                        </code></pre>
+                        <pre><code class="language-ruby" data-trim>
+module TaskList
+  class Task < ApplicationRecord
+    self.table_name = 'tasks'
+
+    belongs_to :project, class_name: "TaskList::Project"
+
+    def self.filter(status:)
+      case status
+      when "active"    then where(completed: false)
+      when "completed" then where(completed: true)
+      else all
+      end
+    end
+  end
+end
+                        </code></pre>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Ajouter vues et contrôleurs</h3>
+                    <div
+                        class="code-stack"
+                        style="max-width: 76%; margin: 1.5em auto 0"
+                    >
+                        <pre><code class="language-ruby" data-trim>
+module TaskList
+  class TasksController < ApplicationController
+    def index
+      tasks = Task.filter(status: params[:status] || "all")
+      render Views::Tasks::Index.new(tasks:)
+    end
+  end
+end
+                        </code></pre>
+                        <pre><code class="language-ruby" data-trim>
+class TaskList::Views::Tasks::Index < ::Views::Base
+  def initialize(tasks:)
+    @tasks = tasks
+  end
+
+  def view_template
+    div(class: "flex-col gap-4") do
+      @tasks.each { |task| render_task(task) }
+    end
+  end
+end
+                        </code></pre>
+                    </div>
+                </section>
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h3
+                        style="
+                            margin-bottom: 0.3em;
+                            font-style: italic;
+                            opacity: 0.85;
+                        "
+                    >
+                        Un exemple
+                    </h3>
+                    <h2>Créer une tâche</h2>
+                </section>
+                <section data-placeholder>
+                    <img
+                        src="images/create-feature.png"
+                        alt="Capture d'écran du formulaire de création de tâche"
+                        style="
+                            max-height: 62vh;
+                            max-width: 80%;
+                            width: auto;
+                            height: auto;
+                            border-radius: 8px;
+                        "
+                    />
+                </section>
+                <section data-placeholder id="engine-config">
+                    <h3>Un nouvel engine</h3>
+                    <div class="two-col">
+                        <pre class="tree">
+features/
+├── task_list/
+└── task_creation/
+    └── lib/
+        ├── <span class="fragment highlight-vsorange" data-fragment-index="1">task_creation.rb</span>
+        └── task_creation/
+            └── <span class="fragment highlight-vsorange" data-fragment-index="2">engine.rb</span></pre>
+                        <div class="code-stack">
+                            <pre
+                                class="fragment"
+                                data-fragment-index="1"
+                            ><code class="language-ruby" data-trim>
+# features/task_creation/lib/task_creation.rb
+module TaskCreation
+end
+
+require "task_creation/engine"
+                            </code></pre>
+                            <pre
+                                class="fragment"
+                                data-fragment-index="2"
+                            ><code class="language-ruby" data-trim>
+# features/task_creation/lib/task_creation/engine.rb
+module TaskCreation
+  class Engine < ::Rails::Engine
+    isolate_namespace TaskCreation
+  end
+end
+                            </code></pre>
+                        </div>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>On monte le second engine</h3>
+                    <div
+                        class="code-stack"
+                        style="max-width: 74%; margin: 1.5em auto 0"
+                    >
+                        <pre><code class="language-ruby" data-trim data-line-numbers="4">
+# config/routes.rb
+Rails.application.routes.draw do
+  mount TaskList::Engine => "/"
+  mount TaskCreation::Engine => "/task_creation"
+end
+                        </code></pre>
+                        <pre><code class="language-ruby" data-trim>
+# features/task_creation/config/routes.rb
+TaskCreation::Engine.routes.draw do
+  root "tasks#new"
+  resources :tasks, only: [:create]
+end
+                        </code></pre>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Même table, validations propres</h3>
+                    <div
+                        class="code-stack"
+                        style="max-width: 76%; margin: 1.5em auto 0"
+                    >
+                        <pre><code class="language-ruby" data-trim>
+module TaskCreation
+  class Project < ApplicationRecord
+    self.table_name = 'projects'
+  end
+end
+                        </code></pre>
+                        <pre><code class="language-ruby" data-trim>
+module TaskCreation
+  class Task < ApplicationRecord
+    self.table_name = 'tasks'
+
+    validates :title, presence: true
+    validates :description, presence: true
+  end
+end
+                        </code></pre>
+                    </div>
+                </section>
+                <section data-placeholder id="feature-code-create">
+                    <h3>On redirige vers une autre slice</h3>
+                    <div class="two-col">
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim data-line-numbers="10">
+module TaskCreation
+  class TasksController < ApplicationController
+    def new
+      # ...
+    end
+
+    def create
+      task = Task.new(task_params)
+      if task.save
+        redirect_to task_list.root_path, notice: "Task created."
+      else
+        render Views::Tasks::New.new(
+          task:, projects: Project.order(:name)
+        ), status: :unprocessable_entity
+      end
+    end
+  end
+end
+                            </code></pre>
+                        </div>
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim>
+class TaskCreation::Views::Tasks::New < ::Views::Base
+  def initialize(task:, projects: [])
+    @task = task
+    @projects = projects
+  end
+
+  def view_template
+    form_with(model: @task) do |form|
+      # title, description, project_id, priority...
+    end
+  end
+end
+                            </code></pre>
+                        </div>
+                    </div>
+                </section>
+                <!-- =============== PRINCIPLES =============== -->
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <p
+                        style="
+                            font-style: italic;
+                            font-size: 1.1em;
+                            line-height: 1.6;
+                            opacity: 0.9;
+                        "
+                    >
+                        On peut partager mille fois un code.<br />
+                        Non, on peut partager une fois mille codes.<br />
+                        Si.
+                    </p>
+                    <hr
+                        style="
+                            width: 40%;
+                            margin: 0.8em auto;
+                            border: none;
+                            border-top: 1px solid rgba(240, 236, 225, 0.4);
+                        "
+                    />
+                    <h2 style="margin-top: 0.5em">
+                        Quelques règles sur le partage
+                    </h2>
+                </section>
+                <section data-placeholder>
+                    <h3>Tu ne partageras point</h3>
+                    <div class="two-col">
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim>
+# features/user_signup/.../user.rb
+class User < ApplicationRecord
+  def full_name
+    "#{first_name} #{last_name}"
+  end
+end
+                            </code></pre>
+                            <pre><code class="language-ruby" data-trim>
+# features/admin_invitation/.../admin.rb
+class Admin < ApplicationRecord
+  def full_name
+    "#{first_name} #{last_name}"
+  end
+end
+                            </code></pre>
+                        </div>
+                        <ul>
+                            <li class="fragment">
+                                On préfère dupliquer du code que partager
+                            </li>
+                            <li class="fragment">Partage = coupling</li>
+                            <li class="fragment">
+                                Le code peut vite diverger
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Tu partageras à point</h3>
+                    <div class="two-col">
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim>
+module Checkout
+  class Cart < ApplicationRecord
+    def total_ttc
+      base = line_items.sum(&:amount)
+      base -= base * volume_discount(base)
+      base += SHIPPING_FEE unless base > FREE_SHIPPING
+      (base * (1 + VAT_RATE)).round(2)
+    end
+  end
+end
+                            </code></pre>
+                            <pre><code class="language-ruby" data-trim>
+module Quoting
+  class Quote < ApplicationRecord
+    def total_ttc
+      base = line_items.sum(&:amount)
+      base -= base * volume_discount(base)
+      base += SHIPPING_FEE unless base > FREE_SHIPPING
+      (base * (1 + VAT_RATE)).round(2)
+    end
+  end
+end
+                            </code></pre>
+                        </div>
+                        <ul>
+                            <li class="fragment">
+                                Le code est-il <em>strictement</em> similaire ?
+                            </li>
+                            <li class="fragment">
+                                Est-ce que le coût de la duplication surpasse
+                                celui du coupling ?
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- =============== SPECIAL ATTENTION =============== -->
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h3
+                        style="
+                            margin-bottom: 0.3em;
+                            font-style: italic;
+                            opacity: 0.85;
+                        "
+                    >
+                        Un cas de partage
+                    </h3>
+                    <h2>Exporter les tâches</h2>
+                </section>
+                <section data-placeholder>
+                    <h3>Exporter les tâches</h3>
+                    <div class="two-col">
+                        <img
+                            src="images/task-export-ui.png"
+                            alt="UI : boutons download CSV / download JSON sous la liste de tâches"
+                            style="
+                                max-height: 55vh;
+                                width: 100%;
+                                object-fit: contain;
+                                border-radius: 8px;
+                            "
+                        />
+                        <ul>
+                            <li class="fragment">
+                                On souhaite que l'export corresponde au filtrage
+                                des tâches
+                            </li>
+                            <li class="fragment">
+                                On a ce filtrage dans task_list
+                            </li>
+                            <li class="fragment">
+                                Le code nécessaire est
+                                <em>strictement</em> identique
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+                <section data-placeholder id="task-export-share">
+                    <h3>On ne partage que le strict nécessaire</h3>
+                    <div class="two-col">
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim>
+module TaskConcerns
+  module Filterable
+    extend ActiveSupport::Concern
+
+    included do
+      scope :active,    -> { where(completed: false) }
+      scope :completed, -> { where(completed: true) }
+      scope :search,    ->(q) { where("title LIKE ?", "%#{q}%") }
+    end
+
+    class_methods do
+      def filter(status:, query: nil)
+        # ...
+      end
+    end
+  end
+end
+                            </code></pre>
+                        </div>
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim data-line-numbers="3">
+module TaskExport
+  class Task < ApplicationRecord
+    include TaskConcerns::Filterable
+
+    self.table_name = 'tasks'
+
+    def self.export_csv
+      # ...
+    end
+  end
+end
+                            </code></pre>
+                            <pre><code class="language-ruby" data-trim data-line-numbers="3">
+module TaskList
+  class Task < ApplicationRecord
+    include TaskConcerns::Filterable
+
+    self.table_name = 'tasks'
+  end
+end
+                            </code></pre>
+                        </div>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Le reste est spécifique</h3>
+                    <div
+                        class="code-stack"
+                        style="max-width: 72%; margin: 1.5em auto 0"
+                    >
+                        <pre><code class="language-ruby" data-trim>
+module TaskExport
+  class TasksController < ApplicationController
+    def csv
+      send_data filtered_tasks.export_csv
+    end
+
+    def json
+      send_data filtered_tasks.export_json
+    end
+
+    private
+
+    def filtered_tasks
+      Task.filter(status: params[:status], query: params[:q])
+    end
+  end
+end
+                        </code></pre>
+                    </div>
+                </section>
+
+                <!-- =============== ADOLESCENCE DU PARTAGE =============== -->
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h3
+                        style="
+                            margin-bottom: 0.3em;
+                            font-style: italic;
+                            opacity: 0.85;
+                        "
+                    >
+                        Quand le partage se complique
+                    </h3>
+                    <h2>Les tâches d'un projet</h2>
+                </section>
+                <section data-placeholder>
+                    <h3>Les tâches d'un projet</h3>
+                    <div class="two-col">
+                        <img
+                            src="images/project-detail-ui.png"
+                            alt="UI : page de détail d'un projet affichant ses tâches filtrées"
+                            style="
+                                max-height: 55vh;
+                                width: 100%;
+                                object-fit: contain;
+                                border-radius: 8px;
+                            "
+                        />
+                        <ul>
+                            <li class="fragment">
+                                <code>task_list</code> sait déjà afficher des
+                                tâches
+                            </li>
+                            <li class="fragment">Doit-on le réutiliser ?</li>
+                        </ul>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>Que faire ?</h3>
+                    <div class="three-col">
+                        <div class="card fragment" data-fragment-index="1">
+                            <h4>Dupliquer le code front-end</h4>
+                        </div>
+                        <div class="card fragment" data-fragment-index="2">
+                            <h4>Extraire des composants</h4>
+                        </div>
+                        <div class="card fragment" data-fragment-index="3">
+                            <h4>Faire de list_tasks une turbo_frame</h4>
+                        </div>
+                        <div
+                            class="card tradeoff fragment"
+                            data-fragment-index="4"
+                        >
+                            <p>Beaucoup de logique et de code copié</p>
+                        </div>
+                        <div
+                            class="card tradeoff fragment"
+                            data-fragment-index="5"
+                        >
+                            <p>Nécessite au moins 3 composants et une vue</p>
+                        </div>
+                        <div
+                            class="card tradeoff fragment"
+                            data-fragment-index="6"
+                        >
+                            <p>Dépendance forte entre projet et task_list</p>
+                        </div>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3>J'ai utilisé une turbo frame</h3>
+                    <div
+                        class="code-stack"
+                        style="max-width: 72%; margin: 1.5em auto 0"
+                    >
+                        <pre><code class="language-ruby" data-trim>
+class ProjectDetail::Views::Projects::Show < ::Views::Base
+  register_element :turbo_frame
+
+  def initialize(project:)
+    @project = project
+  end
+
+  def view_template
+    h1 { @project.name }
+    # ...
+    turbo_frame(
+      id: "tasks",
+      src: helpers.task_list.root_path(project_id: @project.id)
+    )
+  end
+end
+                        </code></pre>
+                    </div>
+                </section>
+                <section data-placeholder id="project-detail-share">
+                    <h3><code>task_list</code> doit s'adapter</h3>
+                    <div class="two-col">
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim data-line-numbers="7">
+module TaskList
+  class TasksController < ApplicationController
+    def index
+      tasks = Task.filter(
+        status: params[:status],
+        query: params[:q],
+        project_id: params[:project_id]
+      )
+      render Views::Tasks::Index.new(tasks:)
+    end
+  end
+end
+                            </code></pre>
+                        </div>
+                        <div class="code-stack">
+                            <pre><code class="language-ruby" data-trim data-line-numbers="6,10">
+module TaskList
+  class Task < ApplicationRecord
+    def self.filter(
+      status:,
+      query: nil,
+      project_id: nil
+    )
+      scope = by_status(status)
+      scope = scope.search(query)       if query
+      scope = scope.where(project_id:)  if project_id
+      scope
+    end
+  end
+end
+                            </code></pre>
+                        </div>
+                    </div>
+                    <p
+                        class="fragment"
+                        style="
+                            margin-top: 1em;
+                            font-style: italic;
+                            font-size: 0.6em;
+                        "
+                    >
+                        On introduit un <em>coupling</em> en ajoutant
+                        <code>project_id</code> dans le code du filtre
+                    </p>
+                </section>
+
+                <!-- =============== TRADE-OFFS =============== -->
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h2>Trade-offs</h2>
+                    <aside class="notes">
+                        Final percutant avant les compromis — pour / contre.
+                    </aside>
+                </section>
+                <section data-placeholder>
+                    <h3 class="pour">Pour</h3>
+                    <div class="three-col tradeoff-cards pour">
+                        <div class="card fragment">
+                            <p>Supprimer une feature devient trivial</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>
+                                Moins de contexte, pour l'humain comme pour l'IA
+                            </p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Les god objects n'existent plus</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Moins de risques de merge-conflits</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>L'architecture est flexible</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Dépendances claires</p>
+                        </div>
+                    </div>
+                </section>
+                <section data-placeholder>
+                    <h3 class="contre">Contre</h3>
+                    <div class="three-col tradeoff-cards contre">
+                        <div class="card fragment">
+                            <p>Va à l'encontre des pratiques Rails</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Du boilerplate et des dossiers en plus</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>
+                                Vigilance sur les validations et règles métiers
+                            </p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Risque de duplication non contrôlée</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Que partager et quand ?</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =============== WHEN TO ADOPT =============== -->
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h2>Cas d'usage</h2>
+                </section>
+                <section data-placeholder>
+                    <h3>Cas d'usage</h3>
+                    <div class="three-col tradeoff-cards">
+                        <div class="card fragment">
+                            <p>Migration de code legacy</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Features ad-hoc par client</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Proof of concept</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Versioning de features</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Travail en équipe en parallèle</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =============== CONCLUSION =============== -->
+                <section
+                    class="divider"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h2>Conclusion</h2>
+                </section>
+                <section data-placeholder>
+                    <h3>Conclusion</h3>
+                    <div class="three-col tradeoff-cards">
+                        <div class="card fragment">
+                            <p>
+                                La VSA est une architecture optimisée pour le
+                                changement
+                            </p>
+                        </div>
+                        <div class="card fragment">
+                            <p>Les engines, c'est pas si compliqué</p>
+                        </div>
+                        <div class="card fragment">
+                            <p>
+                                Rien n'oblige à créer un seul modèle pour une
+                                seule table
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =============== INFOS =============== -->
+                <section data-placeholder>
+                    <h3>Infos</h3>
+                    <ul>
+                        <li>
+                            La présentation :
+                            <!-- TODO: URL de la page web -->
+                            <a href="#">à venir</a>
+                        </li>
+                        <li>
+                            Le projet <em>TaskList</em>, qui fonctionne pour de
+                            vrai :
+                            <!-- TODO: lien GitHub une fois le repo public -->
+                            <a href="#">à venir</a>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+        <script>
+            Reveal.initialize({
+                hash: true,
+                slideNumber: "c/t",
+                plugins: [RevealNotes, RevealHighlight],
+            });
+        </script>
+    </body>
+</html>
