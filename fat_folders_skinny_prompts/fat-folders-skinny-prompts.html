@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Fat folders, skinny prompts</title>
+
+        <!-- reveal.js (single-file + CDN) -->
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css"
+        />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/serif.css"
+            id="theme"
+        />
+        <style>
+            .reveal h1 {
+                font-size: 2.4em;
+            }
+            .reveal h3 {
+                font-size: 1.15em;
+                margin-bottom: 0.5em;
+            }
+            .reveal section.title-slide h1,
+            .reveal section.title-slide h3 {
+                color: #f0ece1;
+            }
+            .reveal section.title-slide h3 {
+                font-size: 1em;
+                font-style: italic;
+                margin-top: 0.8em;
+            }
+            .reveal .two-col {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1.5em;
+                align-items: start;
+                text-align: left;
+            }
+
+            /* --- grande phrase (thèse) --- */
+            .reveal .claim {
+                font-size: 1.15em;
+                line-height: 1.35;
+                margin: 0;
+            }
+            .reveal .claim-sub {
+                margin-top: 1.4em;
+                font-size: 0.6em;
+                font-style: italic;
+                opacity: 0.8;
+            }
+
+            /* --- arborescence --- */
+            .reveal pre.tree {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.5em;
+                text-align: left;
+                margin: 0;
+                padding: 0.9em 1.1em;
+                border: 2px solid #888;
+                border-radius: 6px;
+                box-shadow: none;
+                line-height: 1.6;
+                white-space: pre;
+                color: #444;
+            }
+            .reveal pre.tree .hi {
+                color: #d2691e;
+            }
+
+            /* --- sortie de /current --- */
+            .reveal pre.output {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.4em;
+                text-align: left;
+                margin: 0;
+                padding: 1em 1.3em;
+                border: 2px solid #888;
+                border-radius: 6px;
+                box-shadow: none;
+                line-height: 1.65;
+                white-space: pre;
+                color: #444;
+            }
+            .reveal pre.output .hd {
+                color: #1e3a2e;
+                font-weight: bold;
+            }
+            .reveal pre.output .ok {
+                color: #2f6b4f;
+            }
+            .reveal pre.output .nx {
+                color: #d2691e;
+            }
+
+            /* --- une convention, n outils --- */
+            .reveal .consumers {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.9em;
+                margin: 1.4em auto 0;
+                max-width: 88%;
+                text-align: left;
+            }
+            .reveal .consumer {
+                border: 2px solid #888;
+                border-radius: 8px;
+                padding: 0.7em 0.9em;
+            }
+            .reveal .consumer .cname {
+                margin: 0;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.45em;
+                color: #2f6b4f;
+            }
+            .reveal .consumer .cdesc {
+                margin: 0.35em 0 0;
+                font-size: 0.42em;
+                opacity: 0.8;
+            }
+
+            /* --- faux board --- */
+            .reveal .app {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 1em;
+                margin-top: 1.4em;
+                border: 2px solid #ccc;
+                border-radius: 8px;
+                padding: 0.9em;
+                text-align: left;
+            }
+            .reveal .side {
+                border-right: 2px solid #eee;
+                padding-right: 1em;
+            }
+            .reveal .side .snav {
+                margin: 0 0 0.7em;
+                font-size: 0.36em;
+                white-space: nowrap;
+                opacity: 0.55;
+            }
+            .reveal .side .snav.on {
+                color: #d2691e;
+                opacity: 1;
+            }
+            .reveal .board {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.8em;
+                align-items: start;
+            }
+            .reveal .board .bhead {
+                margin: 0 0 0.6em;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.38em;
+                opacity: 0.6;
+            }
+            .reveal .board .bcard {
+                border: 2px solid #ccc;
+                border-left: 4px solid #2f6b4f;
+                border-radius: 6px;
+                padding: 0.6em 0.7em;
+                margin-bottom: 0.6em;
+                background: rgba(240, 236, 225, 0.5);
+            }
+            .reveal .board .bcard p {
+                margin: 0;
+            }
+            .reveal .board .bkey {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.36em;
+                color: #d2691e;
+            }
+            .reveal .board .btitle {
+                margin-top: 0.3em !important;
+                font-size: 0.36em;
+                line-height: 1.35;
+            }
+            .reveal .board .bfolder {
+                margin-top: 0.45em !important;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.32em;
+                opacity: 0.65;
+                word-break: break-all;
+            }
+
+            /* --- sujets en parallèle --- */
+            .reveal .folders {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 1em;
+                margin-top: 1.6em;
+            }
+            .reveal .folder-card {
+                border: 2.5px solid #888;
+                border-radius: 8px;
+                padding: 0.9em 0.7em;
+                text-align: center;
+            }
+            .reveal .folder-card .fname {
+                margin: 0;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.38em;
+                color: #d2691e;
+                word-break: break-all;
+            }
+            .reveal .folder-card .ftype {
+                margin: 0.7em 0 0;
+                font-size: 0.45em;
+                font-style: italic;
+                opacity: 0.7;
+            }
+
+            /* --- avant / après --- */
+            .reveal .prompt-col h4 {
+                margin: 0 0 0.6em;
+                font-size: 0.7em;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+            }
+            .reveal .prompt-col.before h4 {
+                color: #b3422f;
+            }
+            .reveal .prompt-col.after h4 {
+                color: #2f6b4f;
+            }
+            .reveal .prompt-col pre {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.42em;
+                line-height: 1.6;
+                margin: 0;
+                padding: 0.9em 1.1em;
+                border: 2.5px solid;
+                border-radius: 6px;
+                box-shadow: none;
+                white-space: pre-wrap;
+                text-align: left;
+            }
+            .reveal .prompt-col.before pre {
+                border-color: #b3422f;
+                background: rgba(179, 66, 47, 0.07);
+                color: #7a2e20;
+            }
+            .reveal .prompt-col.after pre {
+                border-color: #2f6b4f;
+                background: rgba(47, 107, 79, 0.08);
+                color: #1e3a2e;
+            }
+
+            /* --- résolution branche → dossier --- */
+            .reveal .resolve {
+                margin-top: 1.4em;
+                text-align: left;
+                display: inline-block;
+            }
+            .reveal .resolve p {
+                margin: 0.45em 0;
+                font-size: 0.55em;
+            }
+            .reveal .resolve code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.95em;
+                color: #d2691e;
+                background: none;
+            }
+            .reveal .resolve .step {
+                display: inline-block;
+                width: 1.6em;
+                height: 1.6em;
+                line-height: 1.6em;
+                margin-right: 0.5em;
+                text-align: center;
+                border-radius: 50%;
+                background: #2f6b4f;
+                color: #f0ece1;
+                font-size: 0.8em;
+            }
+            .reveal .entry-key {
+                display: inline-block;
+                margin: 0.4em 0 0;
+                padding: 0.5em 1.2em;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.85em;
+                border: 2.5px solid #d2691e;
+                border-radius: 8px;
+                background: rgba(210, 105, 30, 0.08);
+                color: #d2691e;
+            }
+
+            /* --- cycle de vie --- */
+            .reveal .lifecycle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.8em;
+                margin-top: 1.2em;
+            }
+            .reveal .lifecycle .state {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.75em;
+                padding: 0.6em 1em;
+                border: 2.5px solid #2f6b4f;
+                border-radius: 8px;
+                background: rgba(47, 107, 79, 0.08);
+                color: #2f6b4f;
+            }
+            .reveal .lifecycle .arrow {
+                color: #d2691e;
+                font-size: 0.9em;
+            }
+            .reveal .lifecycle-note {
+                margin-top: 1.6em;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.55em;
+                color: #d2691e;
+            }
+            .reveal .lifecycle-sub {
+                margin-top: 0.8em;
+                font-size: 0.55em;
+                font-style: italic;
+                opacity: 0.75;
+            }
+
+            /* --- clôture --- */
+            .reveal .takeaway {
+                margin-top: 1.7em;
+                font-size: 0.75em;
+                color: #2f6b4f;
+            }
+
+        </style>
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <!-- =============== TITRE =============== -->
+                <section
+                    class="title-slide"
+                    data-placeholder
+                    data-background-color="#1e3a2e"
+                >
+                    <h1 style="margin: 0; font-size: 1.9em">
+                        Fat folders,<br />skinny prompts
+                    </h1>
+                    <h3 style="margin: 1.4em 2em 0; color: #f5e08a">
+                        Convention over prompting :<br />
+                        piloter Claude Code avec une arborescence de dossiers
+                    </h3>
+                </section>
+
+                <!-- =============== L'ARBORESCENCE =============== -->
+                <section data-placeholder>
+                    <h3>Des dossiers pour les gouverner tous</h3>
+                    <pre class="tree">
+claude_notes/
+├── <span class="hi">current/SHOP-451-fix-cart-total/</span>
+│   ├── main.md
+│   ├── plan.html
+│   ├── investigation.html
+│   ├── runbook.html
+│   └── pr_description.md
+├── todo/
+└── done/</pre>
+                    <p
+                        class="fragment"
+                        style="
+                            margin-top: 1.2em;
+                            font-size: 0.55em;
+                            font-style: italic;
+                        "
+                    >
+                        Un ticket = un dossier = (une branche)
+                    </p>
+                </section>
+
+                <!-- =============== THÈSE =============== -->
+                <section data-placeholder>
+                    <p class="claim">Le contexte est toujours scopé.</p>
+                    <p class="claim-sub fragment">
+                        J'écris les instructions dans
+                        <code>main.md</code>, pas dans le prompt.
+                    </p>
+                </section>
+
+                <!-- =============== LE POINT D'ENTRÉE =============== -->
+                <section data-placeholder id="resolve">
+                    <h3>Le nom du dossier est l'identifiant unique</h3>
+                    <p class="entry-key">SHOP-451-fix-cart-total</p>
+                    <div class="resolve">
+                        <p class="fragment">
+                            <span class="step">1</span> Retrouver le nom du dossier
+                        </p>
+                        <p class="fragment">
+                            <span class="step">2</span> Ouvrir ce dossier
+                        </p>
+                        <p class="fragment">
+                            <span class="step">3</span> Scanner ses fichiers
+                            <em>et</em> l'état de la branche associée
+                        </p>
+                    </div>
+                    <p
+                        class="fragment"
+                        style="
+                            margin-top: 1.2em;
+                            font-size: 0.55em;
+                            font-style: italic;
+                        "
+                    >
+                        On sait toujours où on en est
+                    </p>
+                </section>
+
+                <!-- =============== AVANT / APRÈS =============== -->
+                <section data-placeholder>
+                    <h3>Un skill pour "reprendre"</h3>
+                    <div class="two-col">
+                        <div class="prompt-col before">
+                            <h4>Avant</h4>
+                            <pre>« On reprend la branche
+SHOP-451-fix-cart-total.
+Pour rappel, le correctif va
+dans le service, pas dans le
+modèle. Et respecte nos
+conventions de tests. »</pre>
+                        </div>
+                        <div class="prompt-col after fragment">
+                            <h4>Aujourd'hui</h4>
+                            <pre>/current</pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =============== LA SORTIE =============== -->
+                <section data-placeholder>
+                    <h3>Exemple de réponse de /current</h3>
+                    <pre class="output">
+<span class="hd">Plan</span>  3 / 4 étapes livrées
+<span class="ok">✅</span> Normaliser le service
+<span class="ok">✅</span> Garde sur le total
+<span class="ok">✅</span> Refus de recalcul sur un panier vide
+<span class="nx">⬜ Rendre l'échec visible          ← next</span>
+<span class="nx">   app/services/cart_total.rb:170</span>
+
+<span class="hd">Fichiers modifiés</span>  staging...HEAD, 4 commits
+app/services/cart_total.rb, test/services/cart_total_test.rb
++204 / −16</pre>
+                    <p class="claim-sub fragment">
+                        Où j'en suis, ce qui vient ensuite, et à quelle ligne.
+                    </p>
+                </section>
+
+                <!-- =============== EN PARALLÈLE =============== -->
+                <section data-placeholder>
+                    <h3>Trois sujets ouverts, trois contextes</h3>
+                    <div class="folders">
+                        <div class="folder-card fragment">
+                            <p class="fname">SHOP-451-fix-cart-total</p>
+                            <p class="ftype">je code</p>
+                        </div>
+                        <div class="folder-card fragment">
+                            <p class="fname">lenteur-du-checkout</p>
+                            <p class="ftype">j'investigue</p>
+                        </div>
+                        <div class="folder-card fragment">
+                            <p class="fname">doublons-de-commande</p>
+                            <p class="ftype">j'investigue</p>
+                        </div>
+                    </div>
+                    <p class="claim-sub fragment">
+                        Un agent par dossier. Aucun ne voit le contexte des
+                        autres.
+                    </p>
+                </section>
+
+                <!-- =============== CYCLE DE VIE =============== -->
+                <section data-placeholder>
+                    <h3>Le nom du dossier est la machine à états</h3>
+                    <div class="lifecycle">
+                        <span class="state">todo/</span>
+                        <span class="arrow">→</span>
+                        <span class="state">current/</span>
+                        <span class="arrow">→</span>
+                        <span class="state">done/</span>
+                    </div>
+                    <p class="lifecycle-note fragment">
+                        mv todo/SHOP-451-fix-cart-total current/
+                    </p>
+                    <p class="lifecycle-sub fragment">
+                        C'est le système de fichiers qui porte l'état — pas une
+                        base de données, pas une application.
+                    </p>
+                </section>
+
+                <!-- =============== UNE CONVENTION, N OUTILS =============== -->
+                <section data-placeholder>
+                    <h3>Une convention, N outils</h3>
+                    <p class="entry-key">
+                        claude_notes/current/&lt;branche&gt;/
+                    </p>
+                    <div class="consumers">
+                        <div class="consumer fragment">
+                            <p class="cname">work</p>
+                            <p class="cdesc">
+                                une CLI qui prend le ticket jira et crée le dossier
+                            </p>
+                        </div>
+                        <div class="consumer fragment">
+                            <p class="cname">/current</p>
+                            <p class="cdesc">
+                                Claude lit le dossier, et écrit dedans
+                            </p>
+                        </div>
+                        <div class="consumer fragment">
+                            <p class="cname">work-dashboard</p>
+                            <p class="cdesc">
+                                un Sinatra local qui lit les tickets Jira et fait toutes les actions sur les dossiers.
+                            </p>
+                        </div>
+                        <div class="consumer fragment">
+                            <p class="cname">/plan</p>
+                            <p class="cdesc">
+                                écrit plan.html dans le dossier, que /current relit ensuite
+                            </p>
+                        </div>
+                    </div>
+                    <p class="claim-sub fragment">
+                        Le système de fichiers est l'interface. Mon ordinateur sait s'en servir.
+                    </p>
+                </section>
+
+                <!-- =============== LE BOARD =============== -->
+                <section data-placeholder id="board">
+                    <h3>Une app custom </h3>
+                    <div class="app">
+                        <nav class="side">
+                            <p class="snav on">Board</p>
+                            <p class="snav">Investigations</p>
+                            <p class="snav">Archives</p>
+                        </nav>
+                        <div class="board">
+                            <div class="bcol">
+                                <p class="bhead">todo/</p>
+                                <div class="bcard">
+                                    <p class="bkey">SHOP-462</p>
+                                    <p class="btitle">
+                                        Export CSV des commandes
+                                    </p>
+                                    <p class="bfolder">SHOP-462-export-orders</p>
+                                </div>
+                            </div>
+                            <div class="bcol">
+                                <p class="bhead">current/</p>
+                                <div class="bcard">
+                                    <p class="bkey">SHOP-451</p>
+                                    <p class="btitle">
+                                        Total du panier faux quand une remise
+                                        expire
+                                    </p>
+                                    <p class="bfolder">SHOP-451-fix-cart-total</p>
+                                </div>
+                            </div>
+                            <div class="bcol">
+                                <p class="bhead">done/</p>
+                                <div class="bcard">
+                                    <p class="bkey">SHOP-437</p>
+                                    <p class="btitle">
+                                        Doublons à la validation du panier
+                                    </p>
+                                    <p class="bfolder">
+                                        SHOP-437-fix-order-dedup
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="claim-sub fragment">
+                        Une page locale qui ne fait que lire les dossiers. Elle ne
+                        stocke rien.
+                    </p>
+                </section>
+
+                <!-- =============== CLÔTURE =============== -->
+                <section data-placeholder>
+                    <p class="claim">
+                        Les LLM ont été entraînés sur des fichiers texte.
+                    </p>
+                    <p class="takeaway fragment">Faites-en un avantage.</p>
+                </section>
+
+                <!-- =============== INFOS =============== -->
+                <section data-placeholder>
+                    <div class="two-col" style="margin-top: 1.5em">
+                        <div style="text-align: center">
+                            <img
+                                src="../vertical_slice_architecture/images/qr-github.svg"
+                                alt="QR code vers beaucouplus.github.io"
+                                style="width: 180px; height: auto"
+                            />
+                        </div>
+                        <div style="text-align: left">
+                            <div>
+                                <p style="margin: 0 0 0.4em; font-size: 0.85em">
+                                    La présentation
+                                </p>
+                                <p style="margin: 0; font-size: 0.6em">
+                                    <a
+                                        href="https://beaucouplus.github.io/fat_folders_skinny_prompts/fat-folders-skinny-prompts.html"
+                                        style="color: #d2691e"
+                                        >beaucouplus.github.io/fat_folders_skinny_prompts</a
+                                    >
+                                </p>
+                            </div>
+                            <div style="margin-top: 2em">
+                                <p style="margin: 0 0 0.4em; font-size: 0.85em">
+                                    Maxime Souillat
+                                </p>
+                                <p style="margin: 0; font-size: 0.6em">
+                                    <a
+                                        href="https://github.com/beaucouplus"
+                                        style="color: #d2691e"
+                                        >github.com/beaucouplus</a
+                                    >
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+        <script>
+            Reveal.initialize({
+                hash: true,
+                slideNumber: "c/t",
+                plugins: [RevealNotes],
+            });
+        </script>
+    </body>
+</html>
